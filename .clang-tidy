@@ -1,0 +1,14 @@
+Checks: >
+  -*,
+  bugprone-*,
+  modernize-*,
+  performance-*,
+  readability-*,
+  -readability-magic-numbers,
+  -readability-math-missing-parentheses,
+  -readability-identifier-length,
+  -bugprone-easily-swappable-parameters,
+  -modernize-use-trailing-return-type,
+  -readability-braces-around-statements
+HeaderFilterRegex: "include/volsurf/.*"
+FormatStyle: file

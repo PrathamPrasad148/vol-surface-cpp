@@ -1,0 +1,46 @@
+[build-system]
+requires = ["scikit-build-core>=0.8", "pybind11>=2.11"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "vol-surface-cpp"
+version = "0.1.0"
+description = "C++20 Stochastic Volatility & SABR/SVI Implied Volatility Surface Calibrator, No-Arbitrage Validator, and Dupire Local Volatility Engine"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+viz = [
+    "streamlit>=1.32",
+    "plotly>=5.18",
+    "pandas>=2.0",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.scikit-build]
+cmake.version = ">=3.20"
+wheel.packages = ["python/volsurf_viz"]
+cmake.args = [
+    "-DVOLSURF_BUILD_TESTS=OFF",
+    "-DVOLSURF_BUILD_BENCHMARKS=OFF",
+    "-DVOLSURF_BUILD_PYTHON=ON",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"

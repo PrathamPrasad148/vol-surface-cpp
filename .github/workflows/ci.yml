@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  cpp-release-tests:
+    name: C++20 Release (${{ matrix.compiler }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: g++
+            cc: gcc
+            cxx: g++
+          - compiler: clang++
+            cc: clang
+            cxx: clang++
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check C++ Formatting (clang-format)
+        if: matrix.compiler == 'clang++'
+        run: |
+          sudo apt-get update && sudo apt-get install -y clang-format
+          find include src tests benchmarks python/bindings.cpp \( -name '*.hpp' -o -name '*.cpp' \) | xargs clang-format --dry-run --Werror
+      - name: Configure CMake
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DVOLSURF_BUILD_TESTS=ON \
+            -DVOLSURF_BUILD_BENCHMARKS=ON \
+            -DVOLSURF_BUILD_PYTHON=OFF \
+            -DVOLSURF_WARNINGS_AS_ERRORS=ON
+      - name: Build
+        run: cmake --build build -j
+      - name: Run CTest
+        run: ctest --test-dir build --output-on-failure
+      - name: Verify expected test targets exist
+        run: |
+          for t in test_sabr_asymptotics test_svi_arbitrage test_ssvi test_greeks test_dupire_pde test_market_data test_mc_pricer test_optimizers test_dupire; do
+            ctest --test-dir build -N | grep -q "$t"
+          done
+      - name: Smoke-run Benchmark
+        run: ./build/bench_calibration --quick
+
+  cpp-sanitizers:
+    name: C++20 ASan + UBSan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure ASan/UBSan Build
+        env:
+          CC: clang
+          CXX: clang++
+        run: |
+          cmake -S . -B build-asan \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DVOLSURF_BUILD_TESTS=ON \
+            -DVOLSURF_BUILD_BENCHMARKS=OFF \
+            -DVOLSURF_BUILD_PYTHON=OFF \
+            -DVOLSURF_ENABLE_SANITIZERS=ON \
+            -DVOLSURF_WARNINGS_AS_ERRORS=ON
+      - name: Build
+        run: cmake --build build-asan -j
+      - name: Run CTest under ASan + UBSan
+        env:
+          ASAN_OPTIONS: detect_leaks=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: ctest --test-dir build-asan --output-on-failure
+
+  python-bindings:
+    name: Python Bindings & Viz (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies and build package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --no-build-isolation ".[dev,viz]" ruff
+      - name: Lint Python (ruff)
+        run: ruff check python tests
+      - name: Run pytest
+        run: pytest tests -v
+      - name: Verify Streamlit dashboard syntax, generators, and SPX sample chain
+        run: |
+          python -m py_compile python/volsurf_viz/app.py python/volsurf_viz/charts.py python/volsurf_viz/synthetic_data.py python/volsurf_viz/types.py
+          python -c "from volsurf_viz import generate_synthetic_surface, load_raw_option_chain; s = generate_synthetic_surface(noise_bps=10.0); assert len(s.slices) > 0 and s.slices[0].has_bid_ask(); r = load_raw_option_chain(); assert len(r.expiries) == 6"
