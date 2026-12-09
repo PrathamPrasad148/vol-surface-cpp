@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import streamlit as st
-
 import volsurf_cpp
+
 from volsurf_viz.charts import build_butterfly_heatmap, build_calendar_heatmap
 
 
@@ -21,13 +21,13 @@ def render_arbitrage_tab(arb: volsurf_cpp.ArbitrageReport) -> None:
     with h_left:
         st.plotly_chart(
             build_butterfly_heatmap(k_grid_arb, t_arb, g_2d, arb.butterfly_violation_count),
-            use_container_width=True,
+            width="stretch",
         )
     with h_right:
         if cal_2d.size > 0:
             st.plotly_chart(
                 build_calendar_heatmap(k_grid_arb, t_arb, cal_2d, arb.min_calendar_diff),
-                use_container_width=True,
+                width="stretch",
             )
         else:
             st.info("Need at least two expiries for calendar arbitrage heatmap.")
@@ -46,6 +46,6 @@ def render_arbitrage_tab(arb: volsurf_cpp.ArbitrageReport) -> None:
                 for v in arb.violations[:200]
             ]
         )
-        st.dataframe(viol_df, use_container_width=True)
+        st.dataframe(viol_df, width="stretch")
     else:
         st.success("Surface passed all butterfly, calendar, variance positivity, and Lee wing checks.")

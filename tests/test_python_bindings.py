@@ -220,7 +220,7 @@ def test_put_call_parity_and_raw_csv_bootstrap():
     assert np.isclose(boot.implied_carry_rate, r - q, atol=1e-5)
     assert boot.parity_r_squared > 0.999999
     assert len(boot.smile.strikes) == len(strikes)
-    for k, iv_rec in zip(boot.smile.strikes, boot.smile.market_vols):
+    for k, iv_rec in zip(boot.smile.strikes, boot.smile.market_vols, strict=False):
         expected_vol = 0.20 - 0.14 * np.log(k / fwd)
         assert np.isclose(iv_rec, expected_vol, atol=1e-6)
 

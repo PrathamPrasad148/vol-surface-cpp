@@ -7,8 +7,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import streamlit as st
-
 import volsurf_cpp
+
 from volsurf_viz.charts import build_residuals_figure, build_smile_figure
 from volsurf_viz.types import SyntheticOptionSurface
 
@@ -31,7 +31,7 @@ def _build_parameter_rows(
                 "BA Hit (%)": sr.bid_ask_hit_rate * 100.0,
             }
             for i, (t, f, sr) in enumerate(
-                zip(cal_result.expiries, cal_result.forwards, cal_result.slice_results)
+                zip(cal_result.expiries, cal_result.forwards, cal_result.slice_results, strict=False)
             )
         ]
     if model_choice == "SVI":
@@ -48,7 +48,7 @@ def _build_parameter_rows(
                 "BA Hit (%)": sr.bid_ask_hit_rate * 100.0,
             }
             for t, f, p, sr in zip(
-                cal_result.expiries, cal_result.forwards, cal_result.svi_slices, cal_result.slice_results
+                cal_result.expiries, cal_result.forwards, cal_result.svi_slices, cal_result.slice_results, strict=False
             )
         ]
     return [
@@ -63,7 +63,7 @@ def _build_parameter_rows(
             "BA Hit (%)": sr.bid_ask_hit_rate * 100.0,
         }
         for t, f, p, sr in zip(
-            cal_result.expiries, cal_result.forwards, cal_result.sabr_slices, cal_result.slice_results
+            cal_result.expiries, cal_result.forwards, cal_result.sabr_slices, cal_result.slice_results, strict=False
         )
     ]
 
@@ -113,7 +113,7 @@ def render_smiles_tab(
     with c_left:
         st.plotly_chart(
             build_smile_figure(slice_obj, fine_k, fine_vols, cal_result.model_name),
-            use_container_width=True,
+            width="stretch",
         )
     with c_right:
         res_bps = np.asarray(slice_cal.residuals, dtype=np.float64) * 1e4
@@ -124,8 +124,8 @@ def render_smiles_tab(
                 slice_cal.rmse * 1e4,
                 slice_cal.bid_ask_hit_rate * 100.0,
             ),
-            use_container_width=True,
+            width="stretch",
         )
 
     st.subheader("Calibrated Parameters")
-    st.dataframe(pd.DataFrame(_build_parameter_rows(cal_result, model_choice)), use_container_width=True)
+    st.dataframe(pd.DataFrame(_build_parameter_rows(cal_result, model_choice)), width="stretch")

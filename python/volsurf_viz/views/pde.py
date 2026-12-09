@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 import streamlit as st
-
 import volsurf_cpp
+
 from volsurf_viz.charts import build_pde_comparison_figure, build_pde_error_heatmap
 from volsurf_viz.types import SyntheticOptionSurface
 
@@ -58,10 +58,10 @@ def render_pde_tab(
     with pl:
         st.plotly_chart(
             build_pde_comparison_figure(rt_strikes, tgt_2d[pde_tenor], pde_2d[pde_tenor], rt_res.expiries[pde_tenor]),
-            use_container_width=True,
+            width="stretch",
         )
     with pr:
         st.plotly_chart(
             build_pde_error_heatmap(rt_strikes, rt_res.expiries, err_2d),
-            use_container_width=True,
+            width="stretch",
         )

@@ -7,8 +7,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-
 import volsurf_cpp
+
 from volsurf_viz.types import SyntheticOptionSurface
 
 
@@ -60,7 +60,7 @@ def generate_synthetic_surface(
     slices: list[volsurf_cpp.SmileSlice] = []
     rows: list[dict[str, float]] = []
 
-    for idx, (t, fwd) in enumerate(zip(exp_list, forwards)):
+    for idx, (t, fwd) in enumerate(zip(exp_list, forwards, strict=False)):
         if scenario == "SABR Skew Surface":
             # Realistic multi-tenor SABR surface with beta=0.7
             beta = 0.7
@@ -145,7 +145,7 @@ def generate_synthetic_surface(
         )
 
         for k_val, k_lg, v_val, b_val, a_val, w_val in zip(
-            strikes, k_log, vols, bid_vols, ask_vols, weights
+            strikes, k_log, vols, bid_vols, ask_vols, weights, strict=False
         ):
             rows.append(
                 {
@@ -224,7 +224,7 @@ def load_raw_option_chain(
     for p in parity_slices:
         s = p.smile
         for k_val, v_val, b_val, a_val, w_val in zip(
-            s.strikes, s.market_vols, s.bid_vols, s.ask_vols, s.weights
+            s.strikes, s.market_vols, s.bid_vols, s.ask_vols, s.weights, strict=False
         ):
             rows.append(
                 {

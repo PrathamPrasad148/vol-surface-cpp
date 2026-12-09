@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 import streamlit as st
-
 import volsurf_cpp
+
 from volsurf_viz.charts import build_density_figure, build_surface_3d_figure
 
 
@@ -32,7 +32,7 @@ def render_surfaces_tab(
                 zaxis_title="Implied Vol (%)",
                 colorbar_title="IV (%)",
             ),
-            use_container_width=True,
+            width="stretch",
         )
     with s_right:
         st.plotly_chart(
@@ -45,11 +45,11 @@ def render_surfaces_tab(
                 zaxis_title="Local Vol (%)",
                 colorbar_title="Local Vol (%)",
             ),
-            use_container_width=True,
+            width="stretch",
         )
 
     st.subheader("Breeden-Litzenberger Risk-Neutral Probability Density")
     st.plotly_chart(
         build_density_figure(k_axis, grid.expiries, dupire_res.risk_neutral_density_2d()),
-        use_container_width=True,
+        width="stretch",
     )

@@ -15,6 +15,7 @@ for _candidate in (_REPO_ROOT / "python", _REPO_ROOT / "build", _REPO_ROOT / "bu
         sys.path.insert(0, str(_candidate))
 
 import volsurf_cpp  # noqa: E402
+
 from volsurf_viz import views  # noqa: E402
 from volsurf_viz.synthetic_data import (  # noqa: E402
     default_spx_sample_chain_path,
@@ -47,7 +48,7 @@ def _load_surface(cfg: DashboardConfig) -> SyntheticOptionSurface:
     cached = _cached_synthetic_table(cfg.scenario, cfg.seed, cfg.noise_bps, cfg.stress_intensity)
     df = cached["df"]
     slices: list[volsurf_cpp.SmileSlice] = []
-    for t, f in zip(cached["expiries"], cached["forwards"]):
+    for t, f in zip(cached["expiries"], cached["forwards"], strict=False):
         sub = df[df["expiry"] == t]
         s = volsurf_cpp.SmileSlice()
         s.expiry, s.forward, s.discount_factor = float(t), float(f), float(np.exp(-cached["r"] * t))
@@ -122,7 +123,7 @@ def main() -> None:
         lambda: views.render_parity_tab(data),
         lambda: views.render_exotics_tab(data, cal_result, dupire_res, cfg.seed),
     ]
-    for tab, renderer in zip(tabs, tab_renderers):
+    for tab, renderer in zip(tabs, tab_renderers, strict=False):
         with tab:
             renderer()
 

@@ -8,7 +8,6 @@ from typing import Literal, TypeAlias
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
-
 import volsurf_cpp
 
 ScenarioName: TypeAlias = Literal[

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 import streamlit as st
-
 import volsurf_cpp
+
 from volsurf_viz.charts import build_exotic_mc_profile_figure, build_exotic_skew_bar_figure
 from volsurf_viz.types import EXOTIC_PAYOFF_MAP, SyntheticOptionSurface
 
@@ -198,11 +198,11 @@ def render_exotics_tab(
                 exotic_label=exotic_label,
                 x_title=x_title,
             ),
-            use_container_width=True,
+            width="stretch",
         )
     with mc_pr:
-        skew_diffs = [d - b for d, b in zip(sweep_dup, sweep_bs)]
+        skew_diffs = [d - b for d, b in zip(sweep_dup, sweep_bs, strict=False)]
         st.plotly_chart(
             build_exotic_skew_bar_figure(sweep_pcts, skew_diffs, x_title=x_title),
-            use_container_width=True,
+            width="stretch",
         )

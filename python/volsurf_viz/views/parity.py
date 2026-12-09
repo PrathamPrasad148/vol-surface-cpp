@@ -26,10 +26,10 @@ def render_parity_tab(data: SyntheticOptionSurface) -> None:
                     "Implied Carry (r - q)": (float(np.log(f / data.spot) / t) if t > 0 else 0.0),
                     "Strikes": len(s.strikes),
                 }
-                for t, f, s in zip(data.expiries, data.forwards, data.slices)
+                for t, f, s in zip(data.expiries, data.forwards, data.slices, strict=False)
             ]
         )
-        st.dataframe(synth_fwd_df, use_container_width=True)
+        st.dataframe(synth_fwd_df, width="stretch")
         return
 
     p_slices = data.parity_slices
@@ -54,7 +54,7 @@ def render_parity_tab(data: SyntheticOptionSurface) -> None:
         ]
     )
     st.subheader("Put-Call Parity Term Structure & Regression Diagnostics")
-    st.dataframe(parity_summary_df, use_container_width=True)
+    st.dataframe(parity_summary_df, width="stretch")
 
     p_tenor = int(
         st.selectbox(
@@ -77,14 +77,14 @@ def render_parity_tab(data: SyntheticOptionSurface) -> None:
     with pl_par:
         st.plotly_chart(
             build_parity_fit_figure(p_strikes, p_diffs, p_fitted, p_sel.inferred_forward, p_sel.expiry),
-            use_container_width=True,
+            width="stretch",
         )
     with pr_par:
         st.plotly_chart(
             build_parity_residuals_figure(p_strikes, p_resids, p_sel.parity_rmse),
-            use_container_width=True,
+            width="stretch",
         )
 
     if data.raw_dataframe is not None:
         st.subheader("Raw Call / Put Bid-Ask Market Quotes")
-        st.dataframe(data.raw_dataframe, use_container_width=True, height=280)
+        st.dataframe(data.raw_dataframe, width="stretch", height=280)

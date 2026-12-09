@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import streamlit as st
-
 import volsurf_cpp
+
 from volsurf_viz.charts import build_delta_hedge_figure, build_higher_order_greeks_figure
 from volsurf_viz.types import SyntheticOptionSurface
 
@@ -54,12 +54,12 @@ def render_greeks_tab(
     with gl:
         st.plotly_chart(
             build_delta_hedge_figure(g_strikes, g_fwd, g_exp, model_choice, g_strip),
-            use_container_width=True,
+            width="stretch",
         )
     with gr:
         st.plotly_chart(
             build_higher_order_greeks_figure(g_strikes, g_fwd, g_exp, g_strip),
-            use_container_width=True,
+            width="stretch",
         )
 
     st.subheader("Tenor ATM / 25-Delta Risk-Reversal & Butterfly Desk Summary")
@@ -80,4 +80,4 @@ def render_greeks_tab(
             for s in desk_summaries
         ]
     )
-    st.dataframe(desk_df, use_container_width=True)
+    st.dataframe(desk_df, width="stretch")
