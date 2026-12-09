@@ -1,5 +1,5 @@
 # `vol-surface-cpp`
-
+[![CI](https://github.com/PrathamPrasad148/vol-surface-cpp/actions/workflows/ci.yml/badge.svg)](https://github.com/PrathamPrasad148/vol-surface-cpp/actions/workflows/ci.yml)
 A production-grade **C++20 and Python** quantitative finance library for **Raw Option Chain Put-Call Parity Bootstrapping**, **SABR, SVI & Global Arbitrage-Free SSVI Volatility Surface Calibration**, **Bid-Ask / Vega-Weighted Fitting**, **Static No-Arbitrage Validation**, **Analytical & Smile-Adjusted Bartlett Greeks**, **Crank-Nicolson Dupire Local Volatility PDE Validation**, and **Dupire Local-Volatility Monte Carlo Exotic Pricing**, exposed via `pybind11` with NumPy array views and an interactive **Streamlit** dashboard.
 
 ---
