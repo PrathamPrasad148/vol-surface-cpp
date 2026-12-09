@@ -361,59 +361,60 @@ BatchAccumulator simulate_batch(const McSimContext& ctx, std::size_t pair_count,
             }
         }
 
-        auto eval_payoff = [&](double x_end_loc, double x_end_bs, double w_surv_loc,
-                               double w_surv_bs, double sum_s_loc, double sum_s_bs,
-                               double sum_log_s_bs, double s_t1_loc, double s_t1_bs,
-                               double& out_loc, double& out_cv, double& out_arith_bs,
-                               double& out_prob) noexcept {
-            const double s_end_loc = std::exp(x_end_loc);
-            const double s_end_bs = UseCV ? std::exp(x_end_bs) : 0.0;
-            if constexpr (Family == PayoffFamily::Barrier) {
-                const double van_loc =
-                    ctx.df * (ctx.is_call ? std::max(0.0, s_end_loc - ctx.strike)
-                                          : std::max(0.0, ctx.strike - s_end_loc));
-                out_loc = (ctx.is_ko ? w_surv_loc : (1.0 - w_surv_loc)) * van_loc;
-                if constexpr (UseCV) {
-                    const double van_bs =
-                        ctx.df * (ctx.is_call ? std::max(0.0, s_end_bs - ctx.strike)
-                                              : std::max(0.0, ctx.strike - s_end_bs));
-                    out_cv = (ctx.is_ko ? w_surv_bs : (1.0 - w_surv_bs)) * van_bs;
-                } else {
-                    out_cv = 0.0;
-                }
-                out_arith_bs = 0.0;
-                out_prob = 1.0 - w_surv_loc;
-            } else if constexpr (Family == PayoffFamily::Asian) {
-                const double avg_loc = sum_s_loc * inv_steps;
-                out_loc = ctx.df * (ctx.is_call ? std::max(0.0, avg_loc - ctx.strike)
-                                                : std::max(0.0, ctx.strike - avg_loc));
-                if constexpr (UseCV) {
-                    const double avg_bs = sum_s_bs * inv_steps;
-                    const double geom_bs = std::exp(sum_log_s_bs * inv_steps);
-                    out_arith_bs = ctx.df * (ctx.is_call ? std::max(0.0, avg_bs - ctx.strike)
-                                                         : std::max(0.0, ctx.strike - avg_bs));
-                    out_cv = ctx.df * (ctx.is_call ? std::max(0.0, geom_bs - ctx.strike)
-                                                   : std::max(0.0, ctx.strike - geom_bs));
-                } else {
+        auto eval_payoff =
+            [&](double x_end_loc, double x_end_bs, [[maybe_unused]] double w_surv_loc,
+                [[maybe_unused]] double w_surv_bs, [[maybe_unused]] double sum_s_loc,
+                [[maybe_unused]] double sum_s_bs, [[maybe_unused]] double sum_log_s_bs,
+                [[maybe_unused]] double s_t1_loc, [[maybe_unused]] double s_t1_bs, double& out_loc,
+                double& out_cv, double& out_arith_bs, double& out_prob) noexcept {
+                const double s_end_loc = std::exp(x_end_loc);
+                const double s_end_bs = UseCV ? std::exp(x_end_bs) : 0.0;
+                if constexpr (Family == PayoffFamily::Barrier) {
+                    const double van_loc =
+                        ctx.df * (ctx.is_call ? std::max(0.0, s_end_loc - ctx.strike)
+                                              : std::max(0.0, ctx.strike - s_end_loc));
+                    out_loc = (ctx.is_ko ? w_surv_loc : (1.0 - w_surv_loc)) * van_loc;
+                    if constexpr (UseCV) {
+                        const double van_bs =
+                            ctx.df * (ctx.is_call ? std::max(0.0, s_end_bs - ctx.strike)
+                                                  : std::max(0.0, ctx.strike - s_end_bs));
+                        out_cv = (ctx.is_ko ? w_surv_bs : (1.0 - w_surv_bs)) * van_bs;
+                    } else {
+                        out_cv = 0.0;
+                    }
                     out_arith_bs = 0.0;
-                    out_cv = 0.0;
-                }
-                out_prob = (out_loc > 0.0) ? 1.0 : 0.0;
-            } else {
-                const double k_eff_loc = ctx.forward_moneyness * s_t1_loc;
-                out_loc = ctx.df * (ctx.is_call ? std::max(0.0, s_end_loc - k_eff_loc)
-                                                : std::max(0.0, k_eff_loc - s_end_loc));
-                if constexpr (UseCV) {
-                    const double k_eff_bs = ctx.forward_moneyness * s_t1_bs;
-                    out_cv = ctx.df * (ctx.is_call ? std::max(0.0, s_end_bs - k_eff_bs)
-                                                   : std::max(0.0, k_eff_bs - s_end_bs));
+                    out_prob = 1.0 - w_surv_loc;
+                } else if constexpr (Family == PayoffFamily::Asian) {
+                    const double avg_loc = sum_s_loc * inv_steps;
+                    out_loc = ctx.df * (ctx.is_call ? std::max(0.0, avg_loc - ctx.strike)
+                                                    : std::max(0.0, ctx.strike - avg_loc));
+                    if constexpr (UseCV) {
+                        const double avg_bs = sum_s_bs * inv_steps;
+                        const double geom_bs = std::exp(sum_log_s_bs * inv_steps);
+                        out_arith_bs = ctx.df * (ctx.is_call ? std::max(0.0, avg_bs - ctx.strike)
+                                                             : std::max(0.0, ctx.strike - avg_bs));
+                        out_cv = ctx.df * (ctx.is_call ? std::max(0.0, geom_bs - ctx.strike)
+                                                       : std::max(0.0, ctx.strike - geom_bs));
+                    } else {
+                        out_arith_bs = 0.0;
+                        out_cv = 0.0;
+                    }
+                    out_prob = (out_loc > 0.0) ? 1.0 : 0.0;
                 } else {
-                    out_cv = 0.0;
+                    const double k_eff_loc = ctx.forward_moneyness * s_t1_loc;
+                    out_loc = ctx.df * (ctx.is_call ? std::max(0.0, s_end_loc - k_eff_loc)
+                                                    : std::max(0.0, k_eff_loc - s_end_loc));
+                    if constexpr (UseCV) {
+                        const double k_eff_bs = ctx.forward_moneyness * s_t1_bs;
+                        out_cv = ctx.df * (ctx.is_call ? std::max(0.0, s_end_bs - k_eff_bs)
+                                                       : std::max(0.0, k_eff_bs - s_end_bs));
+                    } else {
+                        out_cv = 0.0;
+                    }
+                    out_arith_bs = 0.0;
+                    out_prob = (out_loc > 0.0) ? 1.0 : 0.0;
                 }
-                out_arith_bs = 0.0;
-                out_prob = (out_loc > 0.0) ? 1.0 : 0.0;
-            }
-        };
+            };
 
         double loc_p = 0.0, cv_p = 0.0, arith_p = 0.0, prob_p = 0.0;
         eval_payoff(x_loc_p, x_bs_p, w_surv_loc_p, w_surv_bs_p, sum_s_loc_p, sum_s_bs_p,
