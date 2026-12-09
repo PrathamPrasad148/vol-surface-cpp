@@ -185,8 +185,15 @@ def generate_synthetic_surface(
 
 def default_spx_sample_chain_path() -> Path:
     """Return the bundled SPX sample raw option chain CSV path."""
-    return Path(__file__).resolve().parents[2] / "data" / "spx_sample_chain.csv"
-
+    candidates = (
+        Path(__file__).resolve().parent / "data" / "spx_sample_chain.csv",
+        Path(__file__).resolve().parents[2] / "data" / "spx_sample_chain.csv",
+        Path.cwd() / "data" / "spx_sample_chain.csv",
+    )
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return candidates[1]
 
 def load_raw_option_chain(
     csv_path_or_text: str | Path | None = None,
