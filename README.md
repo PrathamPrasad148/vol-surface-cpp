@@ -1,5 +1,7 @@
 # `vol-surface-cpp`
+
 [![CI](https://github.com/PrathamPrasad148/vol-surface-cpp/actions/workflows/ci.yml/badge.svg)](https://github.com/PrathamPrasad148/vol-surface-cpp/actions/workflows/ci.yml)
+
 A production-grade **C++20 and Python** quantitative finance library for **Raw Option Chain Put-Call Parity Bootstrapping**, **SABR, SVI & Global Arbitrage-Free SSVI Volatility Surface Calibration**, **Bid-Ask / Vega-Weighted Fitting**, **Static No-Arbitrage Validation**, **Analytical & Smile-Adjusted Bartlett Greeks**, **Crank-Nicolson Dupire Local Volatility PDE Validation**, and **Dupire Local-Volatility Monte Carlo Exotic Pricing**, exposed via `pybind11` with NumPy array views and an interactive **Streamlit** dashboard.
 
 ---
@@ -8,11 +10,13 @@ A production-grade **C++20 and Python** quantitative finance library for **Raw O
 
 - **Raw Option Chain Ingestion & Put-Call Parity Bootstrapping** (`include/volsurf/market_data.hpp`, `src/market_data.cpp`)
   - Parses raw multi-tenor Call & Put bid-ask chains (`data/spx_sample_chain.csv` or uploaded CSVs) and filters valid two-sided quote pairs.
-  - Infers the forward curve $F_T$, discount factor $D(T)$, and implied carry $r - q$ per expiry via inverse-spread weighted Put-Call Parity least squares ($C_{\text{mid}} - P_{\text{mid}} = D(T) F_T - D(T) K$), then inverts OTM puts ($K < F_T$) and OTM calls ($K \ge F_T$) across bid, mid, and ask into `SmileSlice` inputs.
+  - Infers the forward curve $F_T$, discount factor $D(T)$, and implied carry $r - q$ per expiry via inverse-spread weighted Put-Call Parity least squares, then inverts OTM puts where $K < F_T$ and OTM calls where $K \ge F_T$ across bid, mid, and ask into `SmileSlice` inputs:
+
+    $$C_{\text{mid}}(K) - P_{\text{mid}}(K) = D(T) F_T - D(T) K$$
 - **Hagan SABR Engine** (`include/volsurf/sabr.hpp`, `src/sabr.cpp`)
   - General CEV backbone $\beta \in [0, 1]$ with optional forward shift $s \ge 0$ (`shift`) for low/negative rates.
   - Smooth near-ATM asymptotics using a 5th-order Legendre-Taylor expansion of $x(z)/z$ around $z = 0$ and algebraic rationalization of $\sqrt{1 - 2\rho z + z^2} + z - \rho$ for $z < \rho$.
-  - Exact $\beta = 0$ Bachelier normal SABR limit (including signed $F, K \le 0$) and Obloj/Hagan normal implied volatility for $\beta \in (0, 1]$.
+  - Exact $\beta = 0$ Bachelier normal SABR limit, including signed $F, K \le 0$, and Obloj/Hagan normal implied volatility for $\beta \in (0, 1]$.
   - Machine-precision forward-mode dual-number Jacobian (`Dual<4>`) with respect to $(\alpha, \beta, \rho, \nu)$, plus Hagan ATM cubic $\alpha$ solver.
 - **Raw SVI & Static No-Arbitrage Validator** (`include/volsurf/svi.hpp`, `src/svi.cpp`)
   - Raw SVI total implied variance $w(k) = a + b(\rho(k - m) + \sqrt{(k - m)^2 + \sigma^2})$ with exact analytic derivatives $w'(k), w''(k)$, and parameter gradients.
@@ -22,24 +26,26 @@ A production-grade **C++20 and Python** quantitative finance library for **Raw O
   - Gatheral & Jacquier (2014) power-law SSVI surface $w(k, \theta_t)$ with mixing $\varphi(\theta) = \eta / (\theta^\gamma (1 + \theta)^{1-\gamma})$.
   - Enforces exact sufficient no-arbitrage bounds directly in the parameterization: non-decreasing ATM variances $0 < \theta_1 \le \dots \le \theta_M$ via cumulative increments, $\gamma \in (0, 0.5]$, and $\eta(1 + |\rho|) < 2$.
   - Analytic derivatives $w_k, w_{kk}, w_\theta$ and exact slice conversion to raw SVI.
-- **Market Conventions, Delta Space & Weighted Calibration** (`include/volsurf/calibration.hpp`, `src/calibration.cpp`)
+- **Market Conventions, Delta Space & Weighted Calibration** (`include/volsurf/calibration.hpp`, `src/calibration/`)
   - Supports `Uniform`, `VegaWeighted`, `InverseSpreadWeighted`, and `BidAskCorridor` weighting schemes, plus Bid-Ask Hit Rate diagnostics.
-  - Exact Black-76 delta inversion (`strike_from_delta`, `delta_from_strike`, `smile_strike_from_delta`) and desk summary metrics per tenor: **ATM Vol**, **25D Risk Reversal** ($\sigma_{25C} - \sigma_{25P}$), and **25D Butterfly** ($\frac{1}{2}(\sigma_{25C} + \sigma_{25P}) - \sigma_{\text{ATM}}$).
+  - Exact Black-76 delta inversion (`strike_from_delta`, `delta_from_strike`, `smile_strike_from_delta`) and desk summary metrics per tenor: **ATM Vol**, **25D Risk Reversal** $\text{RR}_{25} = \sigma_{25C} - \sigma_{25P}$, and **25D Butterfly** $\text{BF}_{25} = \frac{1}{2}(\sigma_{25C} + \sigma_{25P}) - \sigma_{\text{ATM}}$.
 - **Analytical Black & Smile-Adjusted Greeks** (`include/volsurf/greeks.hpp`, `src/greeks.cpp`)
   - Analytical Black-76 Delta, Gamma, Vega, Vanna, and Volga.
-  - Sticky-Strike Delta, Sticky-Delta (sticky-moneyness), Hagan SABR Delta, and **Bartlett (2006) Refined SABR Delta** ($\Delta_{\text{BS}} + \text{Vega}(\partial_F \sigma + \partial_\alpha \sigma \cdot \frac{\rho \nu}{(F + s)^\beta})$).
+  - Sticky-Strike Delta, Sticky-Delta (sticky-moneyness), Hagan SABR Delta, and **Bartlett (2006) Refined SABR Delta**:
+
+    $$\Delta_{\text{Bartlett}} = \Delta_{\text{BS}} + \text{Vega}\left(\frac{\partial \sigma}{\partial F} + \frac{\partial \sigma}{\partial \alpha} \cdot \frac{\rho \nu}{(F + s)^\beta}\right)$$
 - **Dupire Local Volatility & Crank-Nicolson Forward PDE Validator** (`include/volsurf/dupire.hpp`, `include/volsurf/pde_pricer.hpp`, `src/dupire.cpp`, `src/pde_pricer.cpp`)
   - Gatheral total-variance Dupire extraction $\sigma_{\text{loc}}^2(T, K) = \partial_T w|_k / g(T, k)$ using shape-preserving Fritsch-Carlson PCHIP time derivatives and natural cubic splines (or exact SVI/SSVI strike derivatives).
   - Breeden-Litzenberger risk-neutral density $p(T, K)$ moments and Black (1976) pricing / Newton-Brent implied volatility inversion.
   - Closed-loop **Crank-Nicolson Forward Dupire PDE solver** (with Thomas tridiagonal solver and Rannacher implicit startup damping) verifying that extracted local volatility surfaces re-price calibrated market quotes within tight basis-point tolerances (`validate_dupire_roundtrip`).
 - **Dupire Local-Volatility Monte Carlo Exotic Pricer** (`include/volsurf/mc_pricer.hpp`, `src/mc_pricer.cpp`)
   - High-throughput C++20 engine with SplitMix64-seeded **`xoshiro256++`** substreams, Marsaglia polar normal sampling, an $O(1)$ pre-resampled uniform local-variance LUT (`LocalVolUniformLut`), lockstep antithetic path pairing, Chan parallel Welford variance reduction, and deterministic `std::jthread` worker batching (`num_threads`).
-  - Uses Rao-Blackwellized Brownian-bridge continuous barrier monitoring and closed-form control variates (Reiner-Rubinstein barriers, Rubinstein forward-starts, discrete geometric Asians) to quantify **Skew Model Risk** ($V_{\text{Dupire}} - V_{\text{FlatBS}}$) with 95% confidence intervals (~`29.8×` faster than the initial single-threaded Box-Muller baseline).
+  - Uses Rao-Blackwellized Brownian-bridge continuous barrier monitoring and closed-form control variates (Reiner-Rubinstein barriers, Rubinstein forward-starts, discrete geometric Asians) to quantify **Skew Model Risk**, $V_{\text{Dupire}} - V_{\text{FlatBS}}$, with 95% confidence intervals (~`29.8×` faster than the initial single-threaded Box-Muller baseline).
 - **Custom C++20 Optimizers & Zero-Alloc Solvers** (`include/volsurf/optimizer.hpp`, `src/optimizer.cpp`, `src/calibration/`)
   - Moré-scaled active-set projected **Levenberg-Marquardt** solver and active-set projected **Two-Loop L-BFGS-B** solver operating on `std::span` views with preallocated scratch workspaces.
 - **Python Bindings & Modular Streamlit Architecture** (`python/bindings.cpp`, `python/volsurf_viz/`)
   - `volsurf_cpp` `pybind11` module exposing structs, parity bootstrapping, vectorized NumPy evaluation, zero-copy 2D NumPy views, Greeks, Dupire PDE validation, and multi-threaded Monte Carlo exotic pricing.
-  - Typed `volsurf_viz` package split into `types.py`, `synthetic_data.py`, zero-Streamlit pure Plotly builders (`charts.py`), modular view renderers under `views/`, and a thin `@st.cache_data` entrypoint (`app.py`, <150 lines).
+  - Typed `volsurf_viz` package split into `types.py`, `synthetic_data.py`, zero-Streamlit pure Plotly builders (`charts.py`), modular view renderers under `python/volsurf_viz/views/`, and a thin `@st.cache_data` entrypoint (`app.py`, <150 lines).
 
 ---
 
